@@ -138,15 +138,26 @@ async function render() {
   const sub = data.config
     ? '持续写入中 · 每 2 秒 ' + num(data.config.size) + ' 条'
     : '本地 SQLite · 游戏事件数据集'
+  const count = s.total - s.invalid
+  const segments = ['#ff9561', '#9f83ff', '#42c9d7', '#5890ed']
+  let offset = 0
+  const slices = data.regions.map((r, i) => {
+    const portion = (r.n / count) * 100
+    const slice = `<circle pathLength="100" cx="82" cy="82" r="66" fill="none" stroke="${segments[i]}" stroke-width="16" stroke-dasharray="${Math.max(0.1, portion - 1)} 100" stroke-dashoffset="${-offset}" transform="rotate(-90 82 82)"><title>${r.region} · ${num(r.n)} 条</title></circle>`
+    offset += portion
+    return slice
+  })
   const regions = panel(
     '大区分布',
-    stack(
-      ...data.regions.map(
-        (v, i) =>
-          between(v.region, num(v.n) + ' 条') +
-          bar((v.n / (s.total - s.invalid)) * 100, [blue, green, purple, orange][i]),
-      ),
-    ),
+    count
+      ? `<div class="region-chart"><svg viewBox="0 0 164 164">${slices.join('')}</svg><div><b>${num(count)}</b><small>合格事件</small></div></div>` +
+          data.regions
+            .map(
+              (r, i) =>
+                `<div class="line"><span class="dot" style="color:${segments[i]}"></span>${r.region}<span class="push">${num(r.n)} 条</span><small>${((r.n / count) * 100).toFixed(1)}%</small></div>`,
+            )
+            .join('')
+      : hint('暂无合格事件'),
   )
   switch (page()) {
     case 0:
